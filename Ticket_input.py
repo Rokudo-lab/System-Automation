@@ -1,4 +1,5 @@
 import json
+import uuid
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -31,12 +32,25 @@ def collect_ticket() -> dict[str, str]:
 	print("Enter the details below. Dates are saved as YYYY-MM-DD.\n")
 
 	return {
+		"ticket_id": generate_ticket_id([]),
 		"requested_by": prompt_required("Requested by"),
 		"requested_on": prompt_date("Requested on"),
 		"email": prompt_required("E-mail"),
 		"issue_headline": prompt_required("Issue headline"),
 		"issue": prompt_required("Issue description"),
 	}
+
+
+def generate_ticket_id(existing_tickets: list[dict[str, Any]]) -> str:
+	existing_ids = {
+		str(ticket.get("ticket_id"))
+		for ticket in existing_tickets
+		if ticket.get("ticket_id")
+	}
+	while True:
+		ticket_id = uuid.uuid4().hex[:8].upper()
+		if ticket_id not in existing_ids:
+			return ticket_id
 
 
 def load_tickets(path: Path = Path("tickets.json")) -> list[dict[str, Any]]:
@@ -51,6 +65,13 @@ def load_tickets(path: Path = Path("tickets.json")) -> list[dict[str, Any]]:
 
 def save_ticket(ticket: dict[str, str], path: Path = Path("tickets.json")) -> None:
 	tickets = load_tickets(path)
+	for existing_ticket in tickets:
+		if not existing_ticket.get("ticket_id"):
+			existing_ticket["ticket_id"] = generate_ticket_id(tickets)
+	if not ticket.get("ticket_id") or ticket["ticket_id"] in [
+		str(existing_ticket.get("ticket_id")) for existing_ticket in tickets
+	]:
+		ticket["ticket_id"] = generate_ticket_id(tickets)
 	tickets.append(ticket)
 	with path.open("w", encoding="utf-8") as ticket_file:
 		json.dump(tickets, ticket_file, indent=2)
@@ -60,7 +81,7 @@ def save_ticket(ticket: dict[str, str], path: Path = Path("tickets.json")) -> No
 def main() -> None:
 	ticket = collect_ticket()
 	save_ticket(ticket)
-	print("\nTicket saved to tickets.json.")
+	print(f"\nTicket {ticket['ticket_id']} saved to tickets.json.")
 
 
 if __name__ == "__main__":
