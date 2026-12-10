@@ -74,3 +74,66 @@ def load_tickets(path: Path) -> list[dict[str, Any]]:
 		raise ValueError(f"Every ticket in {path} must be a JSON object.")
 	return tickets
 
+
+def classify_ticket(ticket: dict[str, Any]) -> str | None:
+	text = " ".join(
+		value
+		for key in ("issue_headline", "issue")
+		if isinstance((value := ticket.get(key)), str)
+	).casefold()
+	matches = {
+		department: sum(
+			bool(re.search(rf"(?<!\w){re.escape(keyword)}(?!\w)", text))
+			for keyword in keywords
+		)
+		for department, keywords in DEPARTMENTS.items()
+	}
+	best_department = max(matches, key=lambda department: matches[department])
+	return best_department if matches[best_department] else None
+
+
+def route_tickets(
+	tickets_path: Path | None = None,
+	log_path: Path | None = None,
+) -> list[tuple[str, str]]:
+	tickets_path = tickets_path or Path(__file__).with_name("tickets.json")
+	log_path = log_path or Path(__file__).with_name("routing.log")
+	tickets = load_tickets(tickets_path)
+	new_routes: list[tuple[str, str]] = []
+
+	for ticket in tickets:
+		department = classify_ticket(ticket)
+		if department is None:
+			continue
+
+		if ticket.get("routed_to") != department:
+			ticket_id = str(ticket.get("ticket_id", "unknown"))
+			ticket["routed_to"] = department
+			new_routes.append((ticket_id, department))
+
+	if new_routes:
+		with tickets_path.open("w", encoding="utf-8") as ticket_file:
+			json.dump(tickets, ticket_file, indent=2)
+			ticket_file.write("\n")
+
+		timestamp = datetime.now().astimezone().isoformat(timespec="seconds")
+		with log_path.open("a", encoding="utf-8") as log_file:
+			for ticket_id, department in new_routes:
+				log_file.write(
+					f"{timestamp} - Ticket {ticket_id} routed to {department}\n"
+				)
+
+	return new_routes
+
+
+def main() -> None:
+	new_routes = route_tickets()
+	if not new_routes:
+		print("No new ticket routes.")
+		return
+
+	for ticket_id, department in new_routes:
+		print(f"Ticket {ticket_id} routed to {department}.")
+
+if __name__ == "__main__":
+	main()
