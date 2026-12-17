@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 
+# Keywords used to match ticket descriptions.
 DEPARTMENTS: dict[str, tuple[str, ...]] = {
 	"IT": (
 		"computer",
@@ -66,6 +67,7 @@ DEPARTMENTS: dict[str, tuple[str, ...]] = {
 
 
 def load_tickets(path: Path) -> list[dict[str, Any]]:
+	# Reads and validate the JSON ticket list before routing it.
 	with path.open("r", encoding="utf-8") as ticket_file:
 		tickets = json.load(ticket_file)
 	if not isinstance(tickets, list):
@@ -76,6 +78,7 @@ def load_tickets(path: Path) -> list[dict[str, Any]]:
 
 
 def classify_ticket(ticket: dict[str, Any]) -> str | None:
+	# Scores the headline and issue text against department keywords.
 	text = " ".join(
 		value
 		for key in ("issue_headline", "issue")
@@ -96,6 +99,7 @@ def route_tickets(
 	tickets_path: Path | None = None,
 	log_path: Path | None = None,
 ) -> list[tuple[str, str]]:
+	# Routes unmatched and records only newly applied routes.
 	tickets_path = tickets_path or Path(__file__).with_name("tickets.json")
 	log_path = log_path or Path(__file__).with_name("routing.log")
 	tickets = load_tickets(tickets_path)
@@ -112,10 +116,12 @@ def route_tickets(
 			new_routes.append((ticket_id, department))
 
 	if new_routes:
+		# Save routing changes back to tickets.json.
 		with tickets_path.open("w", encoding="utf-8") as ticket_file:
 			json.dump(tickets, ticket_file, indent=2)
 			ticket_file.write("\n")
 
+		# Add a timestamp for every ticket newly routed.
 		timestamp = datetime.now().astimezone().isoformat(timespec="seconds")
 		with log_path.open("a", encoding="utf-8") as log_file:
 			for ticket_id, department in new_routes:
@@ -127,6 +133,7 @@ def route_tickets(
 
 
 def main() -> None:
+	# Print a summary of the applied routes.
 	new_routes = route_tickets()
 	if not new_routes:
 		print("No new ticket routes.")

@@ -5,10 +5,12 @@ from pathlib import Path
 from typing import Any
 
 
+# Supported date formats accepted from the terminal.
 DATE_FORMATS = ("%d-%b-%y", "%d-%b-%Y", "%Y-%m-%d")
 
 
 def prompt_required(label: str) -> str:
+	# Repeatedly ask until the user enters a valid response.
 	while True:
 		value = input(f"{label}: ").strip()
 		if value:
@@ -17,6 +19,7 @@ def prompt_required(label: str) -> str:
 
 
 def prompt_date(label: str) -> str:
+	# Validates the date before storing it.
 	while True:
 		value = prompt_required(f"{label} (DD-Mon-YY or YYYY-MM-DD)")
 		for date_format in DATE_FORMATS:
@@ -28,6 +31,7 @@ def prompt_date(label: str) -> str:
 
 
 def collect_ticket() -> dict[str, str]:
+	# Displays the input instructions and collect all sections for a new ticket.
 	print("\nCreate an IT support ticket")
 	print("Enter the details below. Dates are saved as YYYY-MM-DD.\n")
 
@@ -42,6 +46,7 @@ def collect_ticket() -> dict[str, str]:
 
 
 def generate_ticket_id(existing_tickets: list[dict[str, Any]]) -> str:
+	# Creates a unique ticket ID that does not match an existing ticket.
 	existing_ids = {
 		str(ticket.get("ticket_id"))
 		for ticket in existing_tickets
@@ -54,6 +59,7 @@ def generate_ticket_id(existing_tickets: list[dict[str, Any]]) -> str:
 
 
 def load_tickets(path: Path = Path("tickets.json")) -> list[dict[str, Any]]:
+	# Loads existing tickets from the JSON file.
 	if not path.exists():
 		return []
 	with path.open("r", encoding="utf-8") as ticket_file:
@@ -64,6 +70,7 @@ def load_tickets(path: Path = Path("tickets.json")) -> list[dict[str, Any]]:
 
 
 def save_ticket(ticket: dict[str, str], path: Path = Path("tickets.json")) -> None:
+	# Appends the new ticket to the JSON file.
 	tickets = load_tickets(path)
 	for existing_ticket in tickets:
 		if not existing_ticket.get("ticket_id"):
@@ -79,6 +86,7 @@ def save_ticket(ticket: dict[str, str], path: Path = Path("tickets.json")) -> No
 
 
 def main() -> None:
+	#saves a ticket and confirms the assigned ID.
 	ticket = collect_ticket()
 	save_ticket(ticket)
 	print(f"\nTicket {ticket['ticket_id']} saved to tickets.json.")
